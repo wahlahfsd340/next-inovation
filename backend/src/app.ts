@@ -29,6 +29,11 @@ function ensureMongoConnection(): Promise<typeof mongoose> {
   if (!mongoConnection) {
     mongoConnection = mongoose.connect(env.MONGODB_URI).catch((error) => {
       mongoConnection = undefined;
+      const message = error instanceof Error ? error.message : "Unknown database error";
+      console.error("[api] MongoDB connection failed", {
+        name: error instanceof Error ? error.name : "UnknownError",
+        message: message.replace(/mongodb(?:\+srv)?:\/\/\S+/gi, "[redacted]").slice(0, 300),
+      });
       throw error;
     });
   }
