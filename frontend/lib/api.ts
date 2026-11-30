@@ -41,11 +41,12 @@ async function getList<T>(path: string, tags: string[]): Promise<PublicPage<T>> 
   const response = await getResponse<T[]>(path, tags);
   return { items: response.data, pagination: response.pagination };
 }
-// Demo fallback applies only when the API is unreachable or failing (never for a genuine 404). `demo` undefined = rethrow.
+// Demo fallback handles unreachable or failing APIs (never a genuine 404). It defaults on in development and is disabled in production; `demo` undefined = rethrow.
 async function withDemo<T>(run: () => Promise<T>, demo?: T): Promise<T> {
   try { return await run(); } catch (e) {
     const down = !(e instanceof ApiError) || e.status >= 500;
-    if (down && demo !== undefined && process.env.DEMO_FALLBACK === "true") return demo;
+    const demoEnabled = process.env.NODE_ENV !== "production" && process.env.DEMO_FALLBACK !== "false";
+    if (down && demo !== undefined && demoEnabled) return demo;
     throw e;
   }
 }
