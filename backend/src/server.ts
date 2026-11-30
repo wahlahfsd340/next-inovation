@@ -1,13 +1,13 @@
-import mongoose from "mongoose";
 import { app } from "./app";
+import { connectDb } from "./db";
 import { env } from "./env";
 
 async function main() {
-  await mongoose.connect(env.MONGODB_URI);
+  await connectDb();
   const server = app.listen(env.PORT, () => console.log(`API listening on :${env.PORT}`));
   const stop = (signal: string) => {
     console.log(`${signal} received, shutting down`);
-    server.close(async () => { await mongoose.disconnect(); process.exit(0); });
+    server.close(() => process.exit(0));
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on("SIGTERM", () => stop("SIGTERM")); process.on("SIGINT", () => stop("SIGINT"));

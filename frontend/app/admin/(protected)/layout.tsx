@@ -2,8 +2,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
 import type { SessionUser } from "@/lib/admin-api";
+import { apiBase } from "@/lib/api-base";
 
-const BASE = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+const BASE = apiBase;
 // Server-side session check on every admin render (never cached).
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const res = await fetch(`${BASE}/auth/me`, { headers: { cookie: (await cookies()).toString() }, cache: "no-store" }).catch(() => null);

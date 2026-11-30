@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { apiBase } from "./api-base";
 import { isLang, type Lang } from "./i18n";
 import type { Faq, NavItem, Page, Post, Project, Service, Settings, TeamMember, Testimonial } from "@/types";
 
 // Server-side calls may use a private network address (API_INTERNAL_URL, e.g. inside Docker); the browser uses NEXT_PUBLIC_API_BASE_URL.
-const BASE = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+const BASE = apiBase;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public requestId?: string) { super(message); }
@@ -41,11 +42,11 @@ async function getList<T>(path: string, tags: string[]): Promise<PublicPage<T>> 
   const response = await getResponse<T[]>(path, tags);
   return { items: response.data, pagination: response.pagination };
 }
-// Demo fallback handles unreachable or failing APIs (never a genuine 404). It defaults on in development and is disabled in production; `demo` undefined = rethrow.
+// Keeps the public site visible when the API is unreachable or failing. A real 404 still throws. Set DEMO_FALLBACK=false to require the API (Docker does this).
 async function withDemo<T>(run: () => Promise<T>, demo?: T): Promise<T> {
   try { return await run(); } catch (e) {
     const down = !(e instanceof ApiError) || e.status >= 500;
-    const demoEnabled = process.env.NODE_ENV !== "production" && process.env.DEMO_FALLBACK !== "false";
+    const demoEnabled = process.env.DEMO_FALLBACK !== "false";
     if (down && demo !== undefined && demoEnabled) return demo;
     throw e;
   }
@@ -82,23 +83,31 @@ export const getPostsPage = (page = 1, limit = 12, category?: string) => {
 export const getPost = (slug: string) => withDemo(() => get<Post>(`/public/posts/${slug}`, ["posts", `post:${slug}`]));
 export const getTestimonials = (limit = 8) => withDemo(() => get<Testimonial[]>(`/public/testimonials?limit=${limit}&sort=order&order=asc`, ["testimonials"]), []);
 
-// DEMO CONTENT: dev fallback only (DEMO_FALLBACK=true). Placeholder text, not company facts.
+// Shown only when the API cannot be reached. The home heading matches the starter sentence so the designed homepage headline stays in place.
 const item = (id: string, label: string, href: string, children: NavItem[] = []): NavItem => ({ id, label, href, type: "internal", target: "_self", visible: true, order: 0, children });
-const cat = (id: string, title: string) => ({ id, title, slug: id });
+const service = (slug: string, title: string, category: string, excerpt: string, technologies: string[]): Service => ({
+  id: slug, title, slug, excerpt, technologies, category: { id: category, title: category, slug: category },
+});
 const DEMO = {
-  settings: { siteName: "Next Innovations (demo)", contactEmail: "hello@example.com", offices: [{ label: "HQ", city: "City", country: "Country" }], socialLinks: [], headerCta: { label: "Start a project", href: "/contact" }, footerDescription: "Demo content. Replace it from the admin panel." } satisfies Settings,
+  settings: { siteName: "Next Innovations", contactEmail: "hello@nextinnovationstech.com", offices: [], socialLinks: [], headerCta: { label: "Start a project", href: "/contact" }, footerDescription: "Custom software, automation and AI for growing businesses." } satisfies Settings,
   nav: [item("n1", "Home", "/"), item("n2", "About", "/about"),
-    item("n3", "Services", "/services", [item("c1", "AI & Automation", "/services", [item("s1", "AI Agents", "/services/ai-agents"), item("s2", "Workflow Automation", "/services/automation")]), item("c2", "Software", "/services", [item("s3", "SaaS Platforms", "/services/saas"), item("s4", "Mobile Apps", "/services/mobile")])]),
+    item("n3", "Services", "/services", [item("c1", "AI and Automation", "/services", [item("s1", "AI and Intelligent Automation", "/services/ai-automation")]), item("c2", "Software", "/services", [item("s3", "SaaS and Custom Software", "/services/custom-software"), item("s4", "Mobile App Engineering", "/services/mobile-apps")])]),
     item("n4", "Projects", "/projects"), item("n5", "Blog", "/blog"), item("n6", "Contact", "/contact")],
   footerNav: [item("f1", "Company", "/about", [item("f2", "About", "/about"), item("f3", "Contact", "/contact")])],
   home: { id: "h", title: "Home", slug: "home", sections: [
-    { id: "b1", type: "heading", data: { text: "Software that moves your business forward", level: 1 } },
-    { id: "b2", type: "richText", data: { html: "<p>Demo copy. Edit every word and image from the admin panel.</p>" } },
-    { id: "b3", type: "button", data: { label: "Start a project", href: "/contact" } },
-    { id: "b4", type: "metrics", data: { items: [{ label: "Metric one", value: "00" }, { label: "Metric two", value: "00" }, { label: "Metric three", value: "00" }] } },
-    { id: "b5", type: "heading", data: { text: "How we deliver", level: 2 } },
-    { id: "b6", type: "featureGrid", data: { items: ["Discovery", "Proposal", "Build", "QA", "Launch"].map((t) => ({ title: t, description: "Demo description." })) } },
+    { id: "b1", type: "heading", data: { text: "Software, automation and AI built around how your business actually works", level: 1 } },
+    { id: "b2", type: "richText", data: { html: "<p>We design, build and run custom software: web platforms, mobile apps, automation and AI features. Every engagement starts with understanding the problem, not the technology.</p>" } },
   ] } satisfies Page,
-  services: ["AI & Intelligent Automation", "SaaS & Custom Software", "Mobile App Engineering", "Cloud & DevOps", "E-Commerce & Digital Platforms", "Digital Growth & Product Design"].map((t, i) => ({ id: `sv${i}`, title: t, slug: `demo-${i}`, category: cat(`c${i}`, t), excerpt: "Demo description." })) satisfies Service[],
-  faqs: [{ id: "q1", question: "Demo question?", answer: "Demo answer." }] satisfies Faq[],
+  services: [
+    service("ai-automation", "AI and Intelligent Automation", "ai-and-automation", "Assistants, document processing and workflow automation that remove repetitive work.", ["Python", "TypeScript"]),
+    service("custom-software", "SaaS and Custom Software", "software", "Web platforms and internal tools designed around the way your team works.", ["Next.js", "Node.js"]),
+    service("mobile-apps", "Mobile App Engineering", "software", "iOS and Android apps built for performance, offline use and a clear experience.", ["React Native", "Flutter"]),
+    service("cloud-devops", "Cloud and DevOps", "infrastructure", "Hosting, deployment pipelines and monitoring that make releases routine.", ["Docker", "AWS"]),
+    service("digital-platforms", "E-Commerce and Digital Platforms", "digital-platforms", "Stores, marketplaces and portals your team can manage without a developer.", ["Next.js", "Stripe"]),
+    service("product-design", "Digital Growth and Product Design", "design-and-growth", "Product design, technical SEO and analytics so the right people can find you.", ["Figma", "Analytics"]),
+  ] satisfies Service[],
+  faqs: [
+    { id: "q1", question: "How does a project start?", answer: "With a discovery conversation about your goals, users and constraints, followed by a written proposal." },
+    { id: "q2", question: "Who owns the code?", answer: "You do. Ownership is agreed in the contract before the work begins." },
+  ] satisfies Faq[],
 };

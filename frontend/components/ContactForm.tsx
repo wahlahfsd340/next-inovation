@@ -2,8 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useApp } from "./providers";
+import { apiBase } from "@/lib/api-base";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+const BASE = apiBase;
 const input = "w-full rounded-lg border border-line/40 bg-bg px-3 py-2.5 text-ink placeholder:text-muted focus:border-accent";
 type State = "idle" | "sending" | "sent" | "error";
 

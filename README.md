@@ -34,7 +34,11 @@ Website: http://localhost:3000   Admin: http://localhost:3000/admin   API: http:
 5. Enquiries from the Contact page appear under Enquiries.
 
 ## Going live
-- Put the site and API on the same parent domain (e.g. `example.com` and `api.example.com`) and set `COOKIE_DOMAIN=.example.com`; serve both over HTTPS and set `NODE_ENV=production`.
+- Vercel runs the API as a serverless Express app. It does not run `server.ts`, so the API connects to MongoDB on the first real request. `MONGODB_URI` must be a cloud database (MongoDB Atlas), not `localhost`.
+- Website: https://next-inovation-5rz8.vercel.app — API: https://next-inovation-six.vercel.app . Opening the API address redirects to the website. Health check: `/api/v1/health`.
+- Backend environment: `MONGODB_URI`, `JWT_SECRET` (32+ characters), `FRONTEND_ORIGIN` (the website URL), `PUBLIC_API_ORIGIN`, `NEXT_REVALIDATE_URL`, `NEXT_REVALIDATE_SECRET`.
+- Frontend environment: `NEXT_PUBLIC_API_BASE_URL` (`https://next-inovation-six.vercel.app/api/v1`), `NEXT_PUBLIC_SITE_URL`, `REVALIDATE_SECRET` (same value as the backend secret).
+- Put the site and API on the same parent domain (e.g. `example.com` and `api.example.com`) and set `COOKIE_DOMAIN=.example.com`; serve both over HTTPS and set `NODE_ENV=production`. The admin login cookie only works across both hosts when that domain is set.
 - Set `SITE_URL` and `API_PUBLIC_ORIGIN` in `.env` to the real addresses before building (they are baked into the frontend build).
 - Uploads live on a Docker volume (`uploads`); back it up together with MongoDB. For several servers use S3-compatible storage (not implemented yet).
 

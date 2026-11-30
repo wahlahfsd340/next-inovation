@@ -46,8 +46,9 @@ export const errorHandler = (err: unknown, _req: Request, res: Response, _next: 
   else if (e.type === "entity.parse.failed") { status = 400; code = "INVALID_JSON"; message = "Request body is not valid JSON."; }
   else if (e.type === "entity.too.large") { status = 413; code = "PAYLOAD_TOO_LARGE"; message = "Request body is too large."; }
   else if (e.name === "CastError") { status = 404; code = "NOT_FOUND"; message = "Resource not found."; }
+  else if (typeof e.name === "string" && (e.name.startsWith("Mongo") || e.name.startsWith("Mongoose"))) { status = 503; code = "DATABASE_UNAVAILABLE"; message = "The database is unavailable."; }
   else if (e.code === 11000) { status = 409; code = "CONFLICT"; message = "That value is already in use."; }
-  // Log only the request id and error text: never bodies, cookies or headers.
-  if (status === 500) console.error(JSON.stringify({ requestId: res.locals.requestId, error: e.message, stack: env.NODE_ENV === "production" ? undefined : e.stack }));
+  // Log only the request id and error text: never bodies, cookies, headers or connection strings.
+  if (status >= 500) console.error(JSON.stringify({ requestId: res.locals.requestId, error: String(e.message ?? "").replace(/mongodb(?:\+srv)?:\/\/\S+/gi, "[redacted]"), stack: env.NODE_ENV === "production" ? undefined : e.stack }));
   res.status(status).json({ success: false, error: { code, message, ...(details ? { details } : {}) }, meta: { requestId: res.locals.requestId } });
 };

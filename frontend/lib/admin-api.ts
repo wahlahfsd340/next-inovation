@@ -1,5 +1,6 @@
 // Browser-side admin API client: cookies + CSRF header, typed errors, upload progress.
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+import { apiBase } from "./api-base";
+const BASE = apiBase;
 
 export type Pagination = { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean };
 export type AdminMedia = { id: string; url: string; alt: string; title?: string; caption?: string; folder?: string; mimeType: string; size: number; width?: number; height?: number };
