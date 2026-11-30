@@ -12,7 +12,7 @@ Checks: `npm run typecheck` and `npm run build`.
 ## Public site
 `/` home, `/about`, `/services` and `/services/[slug]`, `/projects` and `/projects/[slug]`, `/industries` (derived from project industries), `/blog` and `/blog/[slug]`, `/contact` (lead form), and `/[slug]` for any page created in the admin (privacy policy, terms, landing pages). Also `sitemap.xml`, `robots.txt`, Open Graph / JSON-LD metadata, light/dark theme, four languages (en, ur, ar, fr; Urdu and Arabic switch to RTL).
 
-- All content comes from `lib/api.ts` (typed, cached 5 min, tagged). Nothing is hardcoded except the `DEMO` fallback (dev only, `DEMO_FALLBACK=true`).
+- All content comes from `lib/api.ts` (typed, cached 5 min, tagged). The `DEMO` fallback is used only when the API is unreachable or failing; it is on by default in development (`DEMO_FALLBACK=false` disables it) and never runs in production.
 - Theme: `data-theme` on `<html>`, tokens in `app/globals.css`. Language: cookie `ni-lang`, list in `lib/i18n.ts`.
 - Sections such as projects, testimonials, team, blog and technologies appear only when there is published content for them.
 - Publish cache refresh: the backend POSTs a signed body to `/api/revalidate` (HMAC-SHA256 in `x-signature`).
