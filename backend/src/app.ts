@@ -5,7 +5,7 @@ import express, { type RequestHandler } from "express";
 import helmet from "helmet";
 import { adminRouter } from "./admin";
 import { authenticate, authRouter, csrf } from "./auth";
-import { ensureDb } from "./db";
+import { dbProblem, ensureDb } from "./db";
 import { env } from "./env";
 import { errorHandler, notFound, requestId } from "./http";
 import { publicRouter } from "./public";
@@ -33,7 +33,7 @@ app.get("/api/v1/health", (_req, res) => { res.json({ success: true, data: { sta
 app.get("/api/v1/ready", (_req, res, next) => {
   ensureDb().then(
     () => res.json({ success: true, data: { status: "ready" } }),
-    () => res.status(503).json({ success: false, data: { status: "unavailable" } }),
+    (error: unknown) => res.status(503).json({ success: false, data: { status: "unavailable", problem: dbProblem(error) } }),
   ).catch(next);
 });
 app.use("/api/v1/public", requireDb, publicRouter);
